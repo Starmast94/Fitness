@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>La Mia Web App Fitness</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f2f2f7;
+            margin: 0;
+            padding: 16px;
+            padding-bottom: 120px; 
+        }
+        h1 { text-align: center; color: #1c1c1e; }
+        
+        /* --- STILI DI NAVIGAZIONE E MENU --- */
+        .app-screen { display: none; margin-top: 20px; }
+        #home-screen { display: block; }
+
+        .menu-grid { display: flex; flex-direction: column; gap: 16px; margin-top: 30px; }
+        .menu-btn {
+            background-color: #007AFF; color: white; border: none; padding: 20px;
+            border-radius: 12px; font-size: 20px; font-weight: bold; cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15); transition: transform 0.1s;
+        }
+        .menu-btn:active { transform: scale(0.98); }
+        .btn-green { background-color: #34c759; }
+
+        .back-btn {
+            background: transparent; color: #007AFF; border: none; font-size: 16px;
+            font-weight: bold; padding: 0; margin-bottom: 10px; cursor: pointer; display: flex; align-items: center;
+        }
+
+        /* --- STILI SCHEDE E ALLENAMENTO --- */
+        .card { background: white; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .exercise-title { font-size: 18px; font-weight: bold; color: #007AFF; margin-top: 0; margin-bottom: 16px; border-bottom: 1px solid #e5e5ea; padding-bottom: 8px; }
+        .set-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f2f2f7; }
+        .set-row:last-child { border-bottom: none; }
+        .set-info { font-size: 14px; color: #3a3a3c; flex-grow: 1; line-height: 1.4; }
+        .set-info strong { color: #1c1c1e; font-size: 15px; }
+        
+        .action-area { display: flex; align-items: center; gap: 8px; }
+
+        .weight-input {
+            width: 50px; padding: 10px 4px; border: 1px solid #d1d1d6; border-radius: 8px;
+            background-color: #f2f2f7; text-align: center; font-size: 15px; font-weight: bold;
+            color: #1c1c1e; outline: none; transition: all 0.2s;
+        }
+        .weight-input:focus { border-color: #007AFF; background-color: white; box-shadow: 0 0 0 2px rgba(0, 122, 255, 0.2); }
+        .weight-input::-webkit-outer-spin-button, .weight-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .weight-input[type=number] { -moz-appearance: textfield; }
+
+        .set-btn {
+            background: #e5e5ea; color: #1c1c1e; border: none; padding: 10px 16px;
+            border-radius: 8px; font-weight: bold; font-size: 14px; cursor: pointer; transition: all 0.2s; min-width: 70px; 
+        }
+        .set-btn.completed { background: #34c759; color: white; }
+
+        /* --- STILI NUTRIZIONE --- */
+        .meal-opt { background: #f2f2f7; padding: 12px; border-radius: 8px; margin-bottom: 10px; }
+        .meal-opt:last-child { margin-bottom: 0; }
+        .meal-opt-title { font-weight: bold; color: #1c1c1e; margin-bottom: 6px; font-size: 15px; }
+        .meal-list { margin: 0; padding-left: 20px; font-size: 15px; color: #3a3a3c; line-height: 1.6; }
+
+        /* --- STILI TIMER --- */
+        #timer-bar {
+            position: fixed; bottom: 0; left: 0; width: 100%; background: #1c1c1e; color: white;
+            padding: 20px 0; padding-bottom: calc(20px + env(safe-area-inset-bottom));
+            font-size: 26px; font-weight: bold; font-variant-numeric: tabular-nums;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.3); transition: background 0.3s; z-index: 1000; 
+            display: none; 
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+        }
+        .timer-done { background: #ff3b30 !important; }
+
+        #timer-text { min-width: 200px; text-align: center; }
+
+        .time-control-btn {
+            background: rgba(255, 255, 255, 0.2); color: white; border: none; width: 44px; height: 44px;
+            border-radius: 22px; font-size: 24px; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; visibility: hidden; padding: 0; line-height: 0;
+        }
+        .time-control-btn:active { background: rgba(255, 255, 255, 0.4); }
+    </style>
+</head>
+<body>
+
+    <div id="home-screen" class="app-screen">
+        <h1>La Mia App</h1>
+        <div class="menu-grid">
+            <button class="menu-btn" onclick="navTo('workout-menu')">Allenamento 🏋️‍♂️</button>
+            <button class="menu-btn btn-green" onclick="navTo('nutrition-menu')">Nutrizione 🥗</button>
+        </div>
+    </div>
+
+    <div id="workout-menu" class="app-screen">
+        <button class="back-btn" onclick="navTo('home-screen')">← Torna alla Home</button>
+        <h1>Le Mie Schede</h1>
+        <div class="menu-grid">
+            <button class="menu-btn" onclick="navTo('day-a', true)">Giorno A</button>
+            <button class="menu-btn" onclick="navTo('day-b', true)">Giorno B</button>
+            <button class="menu-btn" onclick="navTo('day-c', true)">Giorno C</button>
+            <button class="menu-btn" onclick="navTo('day-d', true)">Giorno D</button>
+        </div>
+    </div>
+
+    <div id="nutrition-menu" class="app-screen">
+        <button class="back-btn" onclick="navTo('home-screen')">← Torna alla Home</button>
+        <h1>Nutrizione</h1>
+        <div class="menu-grid">
+            <button class="menu-btn btn-green" onclick="navTo('nutri-on')">Giorni ON 🔥</button>
+            <button class="menu-btn" style="background-color: #5856d6;" onclick="navTo('nutri-off')">Giorni OFF 💤</button>
+        </div>
+    </div>
+
+    <div id="nutri-on" class="app-screen">
+        <button class="back-btn" onclick="navTo('nutrition-menu')">← Torna a Nutrizione</button>
+        <h1>Dieta Giorni ON</h1>
+        
+        <div class="card">
+            <div class="exercise-title" style="color: #34c759;">Colazione</div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 1</div>
+                <ul class="meal-list">
+                    <li>Cereali: 100g</li>
+                    <li>Latte proteico: 300g</li>
+                    <li>Frutta secca: 20g</li>
+                </ul>
+            </div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 2</div>
+                <ul class="meal-list">
+                    <li>Fette biscottate: 8</li>
+                    <li>Marmellata: 35g</li>
+                    <li>Latte Parz. Scremato: 250g</li>
+                    <li>Whey Protein: 20g</li>
+                    <li>Burro di arachidi: 15g</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title" style="color: #34c759;">Primo Spuntino</div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 1</div>
+                <ul class="meal-list">
+                    <li>Frutta: 1 porzione</li>
+                    <li>Yogurt Greco 0%: 150g</li>
+                    <li>Fette Biscottate: 2</li>
+                    <li>Frutta secca: 15g</li>
+                </ul>
+            </div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 2</div>
+                <ul class="meal-list">
+                    <li>Frutta: 1 porzione</li>
+                    <li>Fiocchi di latte: 150g</li>
+                    <li>Frutta secca: 15g</li>
+                    <li>Miele: 15g</li>
+                </ul>
+            </div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 3</div>
+                <ul class="meal-list">
+                    <li>Frutta: 1 porzione</li>
+                    <li>Pan carrè: 2 fette</li>
+                    <li>Fesa di tacchino: 100g</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title" style="color: #34c759;">Pranzo</div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 1</div>
+                <ul class="meal-list">
+                    <li>Pasta o riso o cous cous: 140g</li>
+                    <li>Carne bianca: 125g</li>
+                    <li>Olio: 1 cucchiaio e mezzo</li>
+                    <li>Parmigiano: 15g</li>
+                    <li>Verdure: 1 porzione</li>
+                </ul>
+            </div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 2</div>
+                <ul class="meal-list">
+                    <li>Patate: 600g</li>
+                    <li>Carne rossa: 180g</li>
+                    <li>Olio: 1 cucchiaio</li>
+                    <li>Verdure: 1 porzione</li>
+                </ul>
+            </div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 3</div>
+                <ul class="meal-list">
+                    <li>Legumi: 240g</li>
+                    <li>Pane: 140g</li>
+                    <li>Tonno al naturale: 1 scatola</li>
+                    <li>Olio: 1 cucchiaio</li>
+                    <li>Verdure: 1 porzione</li>
+                </ul>
+            </div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 4</div>
+                <ul class="meal-list">
+                    <li>Gnocchi: 280g</li>
+                    <li>Mozzarella protein: 100g</li>
+                    <li>Affettato magro: 50g</li>
+                    <li>Olio: 1 cucchiaio</li>
+                    <li>Verdure: 1 porzione</li>
+                </ul>
+            </div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 5</div>
+                <ul class="meal-list">
+                    <li>Pane: 220g</li>
+                    <li>Uova: 3 medie</li>
+                    <li>Olio: 1 cucchiaino da thè</li>
+                    <li>Verdure: 1 porzione</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title" style="color: #34c759;">Secondo Spuntino</div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 1</div>
+                <ul class="meal-list">
+                    <li>Cereali: 60g</li>
+                    <li>Latte Parz. Scremato: 250g</li>
+                    <li>Frutta: 1 porzione</li>
+                </ul>
+            </div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 2</div>
+                <ul class="meal-list">
+                    <li>Fette biscottate: 6</li>
+                    <li>Marmellata: 35g</li>
+                    <li>Latte Parz. Scremato: 250g</li>
+                    <li>Frutta: 1 porzione</li>
+                </ul>
+            </div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 3</div>
+                <ul class="meal-list">
+                    <li>Pane: 140g</li>
+                    <li>Miele: 15g</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title" style="color: #34c759;">Cena</div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 1</div>
+                <ul class="meal-list">
+                    <li>Patate: 500g</li>
+                    <li>Panino hamburger: 75g</li>
+                    <li>Carne rossa: 160g</li>
+                    <li>Olio: 1 cucchiaio</li>
+                    <li>Salsa BBQ: 30g</li>
+                    <li>Verdure: 1 porzione</li>
+                </ul>
+            </div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 2</div>
+                <ul class="meal-list">
+                    <li>Riso o pasta o cous cous: 200g</li>
+                    <li>Pollo: 75g</li>
+                    <li>Olio: 2 cucchiai</li>
+                    <li>Verdure: 1 porzione</li>
+                </ul>
+            </div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 3</div>
+                <ul class="meal-list">
+                    <li>Riso o pasta o cous cous: 200g</li>
+                    <li>Pesce: 100g</li>
+                    <li>Olio: 2 cucchiai</li>
+                    <li>Verdure: 1 porzione</li>
+                </ul>
+            </div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 4</div>
+                <ul class="meal-list">
+                    <li>Pinsa: 250g</li>
+                    <li>Mozzarella protein: 100g</li>
+                    <li>Olio: 1 cucchiaio</li>
+                    <li>Passata di pomodoro: a piacere</li>
+                </ul>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="nutri-off" class="app-screen">
+        <button class="back-btn" onclick="navTo('nutrition-menu')">← Torna a Nutrizione</button>
+        <h1>Dieta Giorni OFF</h1>
+        
+        <div class="card">
+            <div class="exercise-title" style="color: #5856d6;">Colazione</div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 1</div>
+                <ul class="meal-list">
+                    <li>Cereali: 100g</li>
+                    <li>Latte proteico: 300g</li>
+                    <li>Frutta secca: 20g</li>
+                </ul>
+            </div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 2</div>
+                <ul class="meal-list">
+                    <li>Fette biscottate: 8</li>
+                    <li>Marmellata: 35g</li>
+                    <li>Latte Parz. Scremato: 250g</li>
+                    <li>Whey Protein: 20g</li>
+                    <li>Burro di arachidi: 15g</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title" style="color: #5856d6;">Primo Spuntino</div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 1</div>
+                <ul class="meal-list">
+                    <li>Frutta: 1 porzione</li>
+                    <li>Yogurt Greco 0%: 150g</li>
+                    <li>Fette Biscottate: 2</li>
+                    <li>Frutta secca: 15g</li>
+                </ul>
+            </div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 2</div>
+                <ul class="meal-list">
+                    <li>Frutta: 1 porzione</li>
+                    <li>Fiocchi di latte: 150g</li>
+                    <li>Frutta secca: 15g</li>
+                    <li>Miele: 15g</li>
+                </ul>
+            </div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 3</div>
+                <ul class="meal-list">
+                    <li>Frutta: 1 porzione</li>
+                    <li>Pan carrè: 2 fette</li>
+                    <li>Fesa di tacchino: 100g</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title" style="color: #5856d6;">Pranzo</div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 1</div>
+                <ul class="meal-list">
+                    <li>Pasta o riso o cous cous: 100g</li>
+                    <li>Carne bianca: 150g</li>
+                    <li>Olio: 1 cucchiaio e mezzo</li>
+                    <li>Parmigiano: 15g</li>
+                    <li>Verdure: 1 porzione</li>
+                </ul>
+            </div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 2</div>
+                <ul class="meal-list">
+                    <li>Patate: 500g</li>
+                    <li>Carne rossa: 200g</li>
+                    <li>Olio: 1 cucchiaio</li>
+                    <li>Verdure: 1 porzione</li>
+                </ul>
+            </div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 3</div>
+                <ul class="meal-list">
+                    <li>Legumi: 240g</li>
+                    <li>Pane: 100g</li>
+                    <li>Tonno al naturale: 1 scatola</li>
+                    <li>Olio: 1 cucchiaio</li>
+                    <li>Verdure: 1 porzione</li>
+                </ul>
+            </div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 4</div>
+                <ul class="meal-list">
+                    <li>Gnocchi: 200g</li>
+                    <li>Mozzarella protein: 100g</li>
+                    <li>Affettato magro: 80g</li>
+                    <li>Olio: mezzo cucchiaio</li>
+                    <li>Verdure: 1 porzione</li>
+                </ul>
+            </div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 5</div>
+                <ul class="meal-list">
+                    <li>Pane: 175g</li>
+                    <li>Uova: 3 medie</li>
+                    <li>Albume: 80g</li>
+                    <li>Olio: 1 cucchiaino da thè</li>
+                    <li>Verdure: 1 porzione</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title" style="color: #5856d6;">Secondo Spuntino</div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 1</div>
+                <ul class="meal-list">
+                    <li>Latte Parz. Scremato: 250g</li>
+                    <li>Frutta secca: 25g</li>
+                    <li>Frutta: 1 porzione</li>
+                </ul>
+            </div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 2</div>
+                <ul class="meal-list">
+                    <li>Fiocchi di latte: 150g</li>
+                    <li>Miele: 15g</li>
+                    <li>Frutta secca: 20g</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title" style="color: #5856d6;">Cena</div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 1</div>
+                <ul class="meal-list">
+                    <li>Patate: 450g</li>
+                    <li>Carne rossa: 200g</li>
+                    <li>Olio: 1 cucchiaio e mezzo</li>
+                    <li>Salsa BBQ: 30g</li>
+                    <li>Verdure: 1 porzione</li>
+                </ul>
+            </div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 2</div>
+                <ul class="meal-list">
+                    <li>Riso o pasta o cous cous: 100g</li>
+                    <li>Pollo: 125g</li>
+                    <li>Olio: 1 cucchiaio e mezzo</li>
+                    <li>Verdure: 1 porzione</li>
+                </ul>
+            </div>
+            <div class="meal-opt">
+                <div class="meal-opt-title">Opzione 3</div>
+                <ul class="meal-list">
+                    <li>Riso o pasta o cous cous: 100g</li>
+                    <li>Pesce: 150g</li>
+                    <li>Olio: 2 cucchiai e mezzo</li>
+                    <li>Verdure: 1 porzione</li>
+                </ul>
+            </div>
+        </div>
+
+    </div>
+
+
+    <div id="day-a" class="app-screen workout-day">
+        <button class="back-btn" onclick="navTo('workout-menu')">← Torna alle schede</button>
+        <h1>Giorno A</h1>
+
+        <div class="card">
+            <div class="exercise-title">Distensioni manubri panca 30°</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>5-7 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="panca30-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="150">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>5-7 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="panca30-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="150">Fatto</button>
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 3: <strong>10-12 Reps</strong><br>(Back-off)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="panca30-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="150">Fatto</button>
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 4: <strong>10-12 Reps</strong><br>(Back-off)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="panca30-s4" placeholder="Kg">
+                    <button class="set-btn" data-rest="150">Fatto</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">Smith machine 60°</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>10 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="smith60-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="120">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>10 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="smith60-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="120">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Rest Pause 1: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="smith60-rp1" placeholder="Kg">
+                    <button class="set-btn" data-rest="20">Fatto</button>
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Rest Pause 2: <strong>12 RM</strong><br>(Max rep con stesso peso)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="smith60-rp2" placeholder="Kg">
+                    <button class="set-btn" data-rest="120">Fine</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">Croci cavi</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>10 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="crocicavi-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>10 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="crocicavi-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 3: <strong>12 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="crocicavi-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 4: <strong>15 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="crocicavi-s4" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fine</button> 
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">Alzate laterali su panca 30°</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="alzatelat-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="60">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="alzatelat-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="60">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 3: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="alzatelat-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="60">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 4: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="alzatelat-s4" placeholder="Kg">
+                    <button class="set-btn" data-rest="60">Fine</button> 
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">JM Press</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>8 RM</strong><br>(Peso max per 8 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="jmpress-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>8 RM</strong><br>(Peso max per 8 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="jmpress-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 3: <strong>8 RM</strong><br>(Peso max per 8 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="jmpress-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fine</button> 
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">Push Down singolo</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="pushdown-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="60">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="pushdown-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="60">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 3: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="pushdown-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="60">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 4: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="pushdown-s4" placeholder="Kg">
+                    <button class="set-btn" data-rest="60">Fine</button> 
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">Reverse Crunch</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>10 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="revcrunch-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>10 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="revcrunch-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 3: <strong>10 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="revcrunch-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 4: <strong>10 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="revcrunch-s4" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fine</button> 
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="day-b" class="app-screen workout-day">
+        <button class="back-btn" onclick="navTo('workout-menu')">← Torna alle schede</button>
+        <h1>Giorno B</h1>
+
+        <div class="card">
+            <div class="exercise-title">Hyperextension anca fissa</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>8 Reps</strong><br>(RPE 8 - lascia 2 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="hyper-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="120">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>8 Reps</strong><br>(RPE 8 - lascia 2 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="hyper-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="120">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 3: <strong>8 Reps</strong><br>(RPE 8 - lascia 2 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="hyper-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="120">Fine</button> 
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">Lat machine largo neutro</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>6 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="lat-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>8 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="lat-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 3: <strong>10 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="lat-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 4: <strong>12 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="lat-s4" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fine</button> 
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">Rematore manubrio singolo</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>8 RM</strong><br>(Peso max per 8 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="rematore-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>8 RM</strong><br>(Peso max per 8 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="rematore-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 3: <strong>8 RM</strong><br>(Peso max per 8 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="rematore-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fine</button> 
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">Y Raises</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="yraises-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="yraises-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 3: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="yraises-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 4: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="yraises-s4" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fine</button> 
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">Curl 45°</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>8 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="curl45-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>12 Reps</strong><br>(Back-off)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="curl45-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 3: <strong>12 Reps</strong><br>(Back-off)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="curl45-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fine</button> 
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">Curl Spider</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="curlspider-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="curlspider-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 3: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="curlspider-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 4: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="curlspider-s4" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fine</button> 
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">Hip Trust</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>8 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="hiptrust-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="60">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>8 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="hiptrust-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="60">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 3: <strong>12 Reps</strong><br>(Back-off)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="hiptrust-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="60">Fine</button> 
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="day-c" class="app-screen workout-day">
+        <button class="back-btn" onclick="navTo('workout-menu')">← Torna alle schede</button>
+        <h1>Giorno C</h1>
+
+        <div class="card">
+            <div class="exercise-title">Leg Press</div>
+            <div class="set-row">
+                <div class="set-info">Ramping 1: <strong>8 Reps</strong><br>(Avvicinamento)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="legpress-r1" placeholder="Kg">
+                    <button class="set-btn" data-rest="120">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Ramping 2: <strong>8 Reps</strong><br>(Avvicinamento)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="legpress-r2" placeholder="Kg">
+                    <button class="set-btn" data-rest="120">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Top Set: <strong>8 Reps</strong><br>(Serie allenante max)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="legpress-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="120">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie +1: <strong>8 Reps</strong><br>(Back-off o stesso peso)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="legpress-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="120">Fine</button> 
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">RDL (Stacchi rumeni)</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>6-8 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="rdl-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="120">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>6-8 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="rdl-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="120">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 3: <strong>10-12 Reps</strong><br>(Back-off)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="rdl-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="120">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 4: <strong>10-12 Reps</strong><br>(Back-off)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="rdl-s4" placeholder="Kg">
+                    <button class="set-btn" data-rest="120">Fine</button> 
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">Affondi bulgari</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>8 Reps</strong><br>(Per gamba)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="bulgari-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>8 Reps</strong><br>(Per gamba)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="bulgari-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fine</button> 
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">Leg Extension JS Leg Curl</div>
+            <div class="set-row">
+                <div class="set-info">Leg Ext - Serie 1: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="legext-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="60">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Leg Curl - Serie 1: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="legcurl-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="60">Fatto</button> 
+                </div>
+            </div>
+            
+            <div class="set-row">
+                <div class="set-info">Leg Ext - Serie 2: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="legext-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="60">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Leg Curl - Serie 2: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="legcurl-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="60">Fatto</button> 
+                </div>
+            </div>
+
+            <div class="set-row">
+                <div class="set-info">Leg Ext - Serie 3: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="legext-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="60">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Leg Curl - Serie 3: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="legcurl-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="60">Fatto</button> 
+                </div>
+            </div>
+
+            <div class="set-row">
+                <div class="set-info">Leg Ext - Serie 4: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="legext-s4" placeholder="Kg">
+                    <button class="set-btn" data-rest="60">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Leg Curl - Serie 4: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="legcurl-s4" placeholder="Kg">
+                    <button class="set-btn" data-rest="60">Fine</button> 
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">Adductor machine</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="adductor-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="adductor-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 3: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="adductor-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fine</button> 
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">Calf</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>15 RM</strong><br>(Peso max per 15 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="calf-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>15 RM</strong><br>(Peso max per 15 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="calf-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 3: <strong>15 RM</strong><br>(Peso max per 15 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="calf-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fine</button> 
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">Crunch cavo o Lat</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>15 RM</strong><br>(Peso max per 15 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="crunch-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>15 RM</strong><br>(Peso max per 15 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="crunch-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 3: <strong>15 RM</strong><br>(Peso max per 15 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="crunch-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 4: <strong>15 RM</strong><br>(Peso max per 15 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="crunch-s4" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fine</button> 
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="day-d" class="app-screen workout-day">
+        <button class="back-btn" onclick="navTo('workout-menu')">← Torna alle schede</button>
+        <h1>Giorno D</h1>
+        
+        <div class="card">
+            <div class="exercise-title">Calf</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="calfd-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="calfd-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 3: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="calfd-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fine</button> 
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">Squat</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>4-6 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="squat-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="120">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>4-6 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="squat-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="120">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 3: <strong>10-12 Reps</strong><br>(Back-off)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="squat-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="120">Fine</button> 
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">Military Press</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>6-8 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="military-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>6-8 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="military-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 3: <strong>10-12 Reps</strong><br>(Back-off)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="military-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fine</button> 
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">Pulley presa neutra media</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>10 RM</strong><br>(Peso max per 10 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="pulley-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>10 RM</strong><br>(Peso max per 10 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="pulley-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 3: <strong>10 RM</strong><br>(Peso max per 10 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="pulley-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fine</button> 
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">Chest press</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>8 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="chestpress-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="120">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>8 Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="chestpress-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="120">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Rest Pause 1: <strong>10 RM</strong><br>(Peso max per 10 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="chestpress-rp1" placeholder="Kg">
+                    <button class="set-btn" data-rest="20">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Rest Pause 2: <strong>10 RM</strong><br>(Max rep con stesso peso)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="chestpress-rp2" placeholder="Kg">
+                    <button class="set-btn" data-rest="120">Fine</button> 
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">Croci cavi panca 30°</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="crocicavi30-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="crocicavi30-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 3: <strong>12 RM</strong><br>(Peso max per 12 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="crocicavi30-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fine</button> 
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">Curl in piedi su panca a 60°</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>10 RM</strong><br>(Peso max per 10 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="curl60-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>10 RM</strong><br>(Peso max per 10 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="curl60-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 3: <strong>10 RM</strong><br>(Peso max per 10 rep)</div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="curl60-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fine</button> 
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="exercise-title">AB Roll</div>
+            <div class="set-row">
+                <div class="set-info">Serie 1: <strong>Max Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="abroll-s1" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 2: <strong>Max Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="abroll-s2" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fatto</button> 
+                </div>
+            </div>
+            <div class="set-row">
+                <div class="set-info">Serie 3: <strong>Max Reps</strong></div>
+                <div class="action-area">
+                    <input type="number" inputmode="decimal" class="weight-input" data-id="abroll-s3" placeholder="Kg">
+                    <button class="set-btn" data-rest="90">Fine</button> 
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="timer-bar">
+        <button class="time-control-btn" onclick="adjustTime(-10)">-</button>
+        <div id="timer-text">Pronto 00:00</div>
+        <button class="time-control-btn" onclick="adjustTime(10)">+</button>
+    </div>
+
+    <script>
+        function navTo(screenId, isWorkoutDay = false) {
+            document.querySelectorAll('.app-screen').forEach(el => {
+                el.style.display = 'none';
+            });
+            
+            document.getElementById(screenId).style.display = 'block';
+            
+            if (isWorkoutDay) {
+                document.getElementById('timer-bar').style.display = 'flex';
+            } else {
+                document.getElementById('timer-bar').style.display = 'none';
+                resetTimer(); 
+            }
+            
+            window.scrollTo(0,0);
+        }
+
+        let countdown;
+        let currentEndTime; 
+        const timerBar = document.getElementById('timer-bar');
+        const timerText = document.getElementById('timer-text');
+        const buttons = document.querySelectorAll('.set-btn');
+        const controlBtns = document.querySelectorAll('.time-control-btn');
+
+        function timer(seconds) {
+            clearInterval(countdown);
+            timerBar.classList.remove('timer-done');
+            
+            controlBtns.forEach(btn => btn.style.visibility = 'visible');
+            
+            currentEndTime = Date.now() + seconds * 1000;
+            displayTimeLeft(seconds);
+
+            countdown = setInterval(() => {
+                const secondsLeft = Math.round((currentEndTime - Date.now()) / 1000);
+                
+                if(secondsLeft <= 0) {
+                    clearInterval(countdown);
+                    timerText.textContent = "TEMPO SCADUTO! 🔥";
+                    timerBar.classList.add('timer-done');
+                    controlBtns.forEach(btn => btn.style.visibility = 'hidden'); 
+                    try { navigator.vibrate(500); } catch(e) {} 
+                    return;
+                }
+                
+                displayTimeLeft(secondsLeft);
+            }, 1000);
+        }
+
+        function adjustTime(secondsToAdd) {
+            if(!countdown) return; 
+            
+            currentEndTime += secondsToAdd * 1000;
+            const secondsLeft = Math.round((currentEndTime - Date.now()) / 1000);
+            
+            if (secondsLeft > 0) {
+                displayTimeLeft(secondsLeft);
+            } else {
+                displayTimeLeft(0);
+            }
+        }
+
+        function displayTimeLeft(seconds) {
+            if (seconds < 0) seconds = 0;
+            const minutes = Math.floor(seconds / 60);
+            const remainderSeconds = seconds % 60;
+            const display = `${minutes}:${remainderSeconds < 10 ? '0' : ''}${remainderSeconds}`;
+            timerText.textContent = "Recupero: " + display;
+        }
+
+        function resetTimer() {
+            clearInterval(countdown);
+            timerText.textContent = "Pronto 00:00";
+            timerBar.classList.remove('timer-done');
+            controlBtns.forEach(btn => btn.style.visibility = 'hidden'); 
+        }
+
+        buttons.forEach(button => button.addEventListener('click', function() {
+            if (this.classList.contains('completed')) {
+                this.classList.remove('completed');
+                this.textContent = this.getAttribute('data-original-text') || "Fatto";
+                resetTimer(); 
+            } else {
+                if (!this.hasAttribute('data-original-text')) {
+                    this.setAttribute('data-original-text', this.textContent);
+                }
+                
+                const seconds = parseInt(this.getAttribute('data-rest'));
+                this.classList.add('completed');
+                this.textContent = "✔";
+                timer(seconds);
+            }
+        }));
+
+        const weightInputs = document.querySelectorAll('.weight-input');
+
+        weightInputs.forEach(input => {
+            const savedWeight = localStorage.getItem(input.dataset.id);
+            if (savedWeight) {
+                input.value = savedWeight;
+            }
+
+            input.addEventListener('input', function() {
+                localStorage.setItem(this.dataset.id, this.value);
+            });
+        });
+    </script>
+</body>
+</html>
